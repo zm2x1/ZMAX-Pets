@@ -1,5 +1,4 @@
 
-(https://github.com/user-attachments/files/36626455/README.md)
 <div align="center">
   <img src="assets/zmax_logo.png" alt="ZMAX Pets logo" width="180">
 
