@@ -1,13 +1,35 @@
-# ZMAX Pets 🐾
 
 <div align="center">
+
+<img src="assets/zmax_logo.png" alt="ZMAX Pets logo" width="180">
+
+# ZMAX Pets 🐾
 
 **Interactive Desktop Companions for Windows & Linux (Kali Linux)**  
 **Developed by Eyad Alaa**
 
 Modern black & neon-blue desktop mascot manager with full Arabic (RTL) and English (LTR) support, built on the open-source Shimeji engine.
 
+![Windows](https://img.shields.io/badge/Windows-10%20%7C%2011-0078D4?style=for-the-badge&logo=windows&logoColor=white)
+![Linux](https://img.shields.io/badge/Linux-Kali%20%7C%20Desktop-00A8FF?style=for-the-badge&logo=linux&logoColor=white)
+![Python](https://img.shields.io/badge/Python-3.10%2B-0078D4?style=for-the-badge&logo=python&logoColor=white)
+![PySide6](https://img.shields.io/badge/UI-PySide6-00A8FF?style=for-the-badge&logo=qt&logoColor=white)
+![Languages](https://img.shields.io/badge/Language-Arabic%20%7C%20English-0078D4?style=for-the-badge)
+
 </div>
+
+---
+
+## 🎨 Project artwork | صور المشروع
+
+<div align="center">
+  <img src="assets/hero_banner_ltr.png" alt="ZMAX Pets English artwork" width="85%">
+  <br><br>
+  <img src="assets/hero_banner_rtl.png" alt="ZMAX Pets Arabic artwork" width="85%">
+</div>
+
+> These images are the project's artwork, not screenshots of the running interface.  
+> الصور دي من الهوية البصرية للمشروع، وليست لقطات شاشة للواجهة.
 
 ---
 
@@ -16,13 +38,16 @@ Modern black & neon-blue desktop mascot manager with full Arabic (RTL) and Engli
 - **Cross-Platform: Windows & Linux (Kali Linux)** — Full support for Windows 10/11 and Linux/Kali Linux desktops (XFCE, GNOME, KDE).
 - **Modern Black & Neon-Blue UI** — Clean PySide6 interface with a custom **ZMAX Pets** logo, splash screen, and subtle anime artwork.
 - **Full Arabic (RTL) & English (LTR)** — Instant language switcher inside the sidebar and settings, plus fully localized **Arabic RTL right-click menus**, system tray menu, speech bubbles, reminders, and dialogues.
-- **Character Library (400+ Characters)** — Filter by **All / Anime / Cats / Custom / Enabled**, live search, animated sprite preview, and per-character ON/OFF toggle.
+- **Character Library** — Filter by **All / Anime / Cats / Custom / Enabled**, live search, animated sprite preview, and per-character ON/OFF toggle.
 - **Custom Character Import** — Easily add your own PNG character folders directly from the UI.
 - **Engine Controls** — Adjust instance count, size (scale), speed, self-cloning, window offsets (`window.conf`), target windows (`titles.conf`), and reminders/dialogues (`reminders.properties`, `dialogues.conf`).
 - **Auto-Save & System Tray** — Automatic settings persistence, optional auto-start on login (Windows Registry & Linux XDG `.desktop`), minimize to system tray, and one-click reset to defaults.
 - **Dual-Backend Engine (`ZMAX.jar`)** — Includes both the native Windows backend and the improved translucent Linux/Generic backend.
 
 ---
+
+> **Repository note | ملاحظة:** Character packs and some engine runtime files are not currently present in the repository. The library contents and engine operation depend on supplying the missing files.  
+> حزم الشخصيات وبعض ملفات تشغيل المحرك غير موجودة حاليًا في المستودع؛ يجب توفيرها حتى تظهر الشخصيات ويعمل المحرك.
 
 ## 🪟 Running on Windows | التشغيل على Windows
 
@@ -41,6 +66,10 @@ python zmax_pets_app.py
 ```
 
 ### Rebuild Java Engine (`ZMAX.jar`)
+
+> **Warning:** Do not run this until the Java source directories and dependencies have been restored. The script deletes the existing `ZMAX.jar` before compilation.  
+> **تحذير:** لا تشغّل أمر البناء قبل توفير ملفات المصدر والاعتماديات؛ السكربت يحذف `ZMAX.jar` الحالي قبل البناء.
+
 ```bat
 build.bat
 ```
@@ -76,6 +105,10 @@ python3 zmax_pets_app.py
 ```
 
 ### Rebuild Java Engine on Linux | إعادة بناء المحرك على Linux
+
+> **Warning:** This script also deletes the existing `ZMAX.jar` before building. Restore the Java sources and dependencies first.  
+> **تحذير:** السكربت يحذف `ZMAX.jar` قبل البناء؛ وفّر ملفات المصدر والاعتماديات أولًا.
+
 ```bash
 ./build_linux.sh
 ```
