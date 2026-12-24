@@ -8,32 +8,43 @@ from pathlib import Path
 
 
 def find_java_executable(app_root: Path) -> str | None:
-    candidates = [
-        app_root / "jre" / "bin" / "javaw.exe",
-        app_root / "jre" / "bin" / "java.exe",
-        app_root / "java" / "bin" / "javaw.exe",
-        app_root / "java" / "bin" / "java.exe",
-    ]
+    is_win = os.name == "nt"
+    if is_win:
+        candidates = [
+            app_root / "jre" / "bin" / "javaw.exe",
+            app_root / "jre" / "bin" / "java.exe",
+            app_root / "java" / "bin" / "javaw.exe",
+            app_root / "java" / "bin" / "java.exe",
+        ]
+    else:
+        candidates = [
+            app_root / "jre" / "bin" / "java",
+            app_root / "java" / "bin" / "java",
+            Path("/usr/bin/java"),
+            Path("/usr/local/bin/java"),
+        ]
     for c in candidates:
         if c.exists():
             return str(c)
 
     java_home = os.environ.get("JAVA_HOME", "")
     if java_home:
-        for name in ("javaw.exe", "java.exe"):
+        names = ("javaw.exe", "java.exe") if is_win else ("java",)
+        for name in names:
             p = Path(java_home) / "bin" / name
             if p.exists():
                 return str(p)
 
-    oracle_candidates = [
-        Path(r"C:\Program Files\Common Files\Oracle\Java\javapath\javaw.exe"),
-        Path(r"C:\Program Files\Common Files\Oracle\Java\javapath\java.exe"),
-    ]
-    for c in oracle_candidates:
-        if c.exists():
-            return str(c)
+    if is_win:
+        oracle_candidates = [
+            Path(r"C:\Program Files\Common Files\Oracle\Java\javapath\javaw.exe"),
+            Path(r"C:\Program Files\Common Files\Oracle\Java\javapath\java.exe"),
+        ]
+        for c in oracle_candidates:
+            if c.exists():
+                return str(c)
 
-    for name in ("javaw", "java"):
+    for name in (("javaw", "java") if is_win else ("java",)):
         found = shutil.which(name)
         if found:
             return found
@@ -139,13 +150,16 @@ class ShimejiEngine:
         if self.java_major >= 9:
             cmd.extend([
                 "--add-opens", "java.desktop/sun.awt=ALL-UNNAMED",
-                "--add-opens", "java.desktop/sun.awt.windows=ALL-UNNAMED",
                 "--add-opens", "java.desktop/sun.java2d=ALL-UNNAMED",
                 "--add-opens", "java.desktop/java.awt=ALL-UNNAMED",
                 "--add-opens", "java.desktop/java.awt.peer=ALL-UNNAMED",
                 "--add-opens", "java.base/java.lang=ALL-UNNAMED",
                 "--add-opens", "java.base/java.lang.reflect=ALL-UNNAMED",
             ])
+            if os.name == "nt":
+                cmd.extend(["--add-opens", "java.desktop/sun.awt.windows=ALL-UNNAMED"])
+            else:
+                cmd.extend(["--add-opens", "java.desktop/sun.awt.X11=ALL-UNNAMED"])
 
         cmd.extend([
             "-Xmx512m",
@@ -159,18 +173,18 @@ class ShimejiEngine:
             "com.group_finity.mascot.Main",
         ])
 
-        creationflags = 0
+        popen_kwargs: dict = {
+            "cwd": str(self.app_root),
+            "stdout": subprocess.DEVNULL,
+            "stderr": subprocess.DEVNULL,
+        }
         if os.name == "nt":
-            creationflags = subprocess.CREATE_NO_WINDOW
+            popen_kwargs["creationflags"] = subprocess.CREATE_NO_WINDOW
+        else:
+            popen_kwargs["start_new_session"] = True
 
         try:
-            proc = subprocess.Popen(
-                cmd,
-                cwd=str(self.app_root),
-                stdout=subprocess.DEVNULL,
-                stderr=subprocess.DEVNULL,
-                creationflags=creationflags,
-            )
+            proc = subprocess.Popen(cmd, **popen_kwargs)
             self.processes[char_id] = proc
             return True, "started"
         except Exception as exc:

@@ -237,9 +237,39 @@ def get_startup_command(app_root: Path) -> str:
     return f'"{python_exe}" "{script}"'
 
 
+def _linux_autostart_file() -> Path:
+    xdg = os.environ.get("XDG_CONFIG_HOME")
+    base = Path(xdg) if xdg else (Path.home() / ".config")
+    return base / "autostart" / "zmax-pets.desktop"
+
+
 def set_windows_autostart(enabled: bool, app_root: Path) -> tuple[bool, str]:
     if not IS_WINDOWS:
-        return False, "Windows only"
+        try:
+            desktop_file = _linux_autostart_file()
+            if enabled:
+                desktop_file.parent.mkdir(parents=True, exist_ok=True)
+                script = app_root / "launch_linux.sh"
+                exec_cmd = f'bash "{script}"' if script.exists() else f'python3 "{app_root / "zmax_pets_app.py"}"'
+                icon_path = app_root / "assets" / "zmax_logo.png"
+                content = (
+                    "[Desktop Entry]\n"
+                    "Type=Application\n"
+                    "Name=ZMAX Pets\n"
+                    "Comment=Interactive Desktop Companions\n"
+                    f"Exec={exec_cmd}\n"
+                    f"Path={app_root}\n"
+                    f"Icon={icon_path}\n"
+                    "Terminal=false\n"
+                    "X-GNOME-Autostart-enabled=true\n"
+                )
+                desktop_file.write_text(content, encoding="utf-8")
+            else:
+                if desktop_file.exists():
+                    desktop_file.unlink()
+            return True, ""
+        except Exception as exc:
+            return False, str(exc)
     try:
         import winreg
         with winreg.OpenKey(
@@ -262,7 +292,7 @@ def set_windows_autostart(enabled: bool, app_root: Path) -> tuple[bool, str]:
 
 def is_windows_autostart_enabled() -> bool:
     if not IS_WINDOWS:
-        return False
+        return _linux_autostart_file().exists()
     try:
         import winreg
         with winreg.OpenKey(winreg.HKEY_CURRENT_USER, STARTUP_REG_PATH, 0, winreg.KEY_READ) as key:

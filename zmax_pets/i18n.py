@@ -100,8 +100,8 @@ TRANSLATIONS = {
         "set_language": "لغة الواجهة",
         "set_lang_ar": "العربية (RTL)",
         "set_lang_en": "English (LTR)",
-        "set_autostart": "تشغيل تلقائي مع الويندوز",
-        "set_autostart_desc": "تشغيل ZMAX Pets تلقائياً عند تسجيل الدخول إلى Windows (اختياري).",
+        "set_autostart": "تشغيل تلقائي مع النظام",
+        "set_autostart_desc": "تشغيل ZMAX Pets تلقائياً عند تسجيل الدخول إلى Windows أو Linux (اختياري).",
         "set_minimize_tray": "تصغير التطبيق إلى شريط النظام عند الإغلاق",
         "set_minimize_tray_desc": "إبقاء البرنامج يعمل في الخلفية بجانب الساعة عند الضغط على زر الإغلاق.",
         "set_start_minimized": "البدء مصغّراً في شريط النظام",
@@ -128,7 +128,7 @@ TRANSLATIONS = {
 
         # About / License
         "about_title": "حول ZMAX Pets والترخيص",
-        "about_version": "الإصدار {version} — نسخه Windows",
+        "about_version": "الإصدار {version} — Windows & Linux (Kali)",
         "about_developer": "Developed by Eyad Alaa",
         "about_desc": "تطبيق ZMAX Pets هو واجهة عصرية وتطوير متكامل مبني على مشروع Shimeji المفتوح المصدر، مع الحفاظ الكامل على جميع وظائفه الأصلية وحقوق مؤلفيه.",
         "about_credits": "حقوق الملكية والترخيص الأصلي (LICENSE)",
@@ -243,8 +243,8 @@ TRANSLATIONS = {
         "set_language": "Interface Language",
         "set_lang_ar": "العربية (RTL)",
         "set_lang_en": "English (LTR)",
-        "set_autostart": "Start automatically with Windows",
-        "set_autostart_desc": "Launch ZMAX Pets when you sign in to Windows (optional).",
+        "set_autostart": "Start automatically on login",
+        "set_autostart_desc": "Launch ZMAX Pets when you sign in to Windows or Linux (optional).",
         "set_minimize_tray": "Minimize to system tray on close",
         "set_minimize_tray_desc": "Keep running in the background near the clock when closing the window.",
         "set_start_minimized": "Start minimized in system tray",
@@ -271,7 +271,7 @@ TRANSLATIONS = {
 
         # About / License
         "about_title": "About ZMAX Pets & License",
-        "about_version": "Version {version} — Windows Edition",
+        "about_version": "Version {version} — Windows & Linux (Kali)",
         "about_developer": "Developed by Eyad Alaa",
         "about_desc": "ZMAX Pets is a modern desktop companion application built on the open-source Shimeji project, preserving all original features and author credits.",
         "about_credits": "Original Copyright & License (LICENSE)",
