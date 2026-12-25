@@ -8,6 +8,9 @@ import sys
 from pathlib import Path
 from typing import Any
 
+from .prayer_times import DEFAULT_PRAYER_SETTINGS
+from .translator_backend import DEFAULT_TRANSLATOR_SETTINGS
+
 IS_WINDOWS = os.name == "nt" or sys.platform.startswith("win")
 STARTUP_REG_PATH = r"Software\Microsoft\Windows\CurrentVersion\Run"
 STARTUP_REG_NAME = "ZMAXPets"
@@ -29,6 +32,10 @@ DEFAULT_CONFIG: dict[str, Any] = {
     "minimize_to_tray": True,
     "start_minimized": False,
     "auto_launch_pets": False,
+    "active_theme": "neon_blue_default",
+    "addons_catalog_url": "",
+    "prayer": copy.deepcopy(DEFAULT_PRAYER_SETTINGS),
+    "translator": copy.deepcopy(DEFAULT_TRANSLATOR_SETTINGS),
 }
 
 
@@ -78,6 +85,24 @@ class ConfigManager:
             cfg["enabled_characters"] = ["Ayaka"]
         if not isinstance(cfg.get("custom_characters"), list):
             cfg["custom_characters"] = []
+        # Deep-merge prayer settings safely
+        prayer_cfg = copy.deepcopy(DEFAULT_PRAYER_SETTINGS)
+        raw_prayer = cfg.get("prayer")
+        if isinstance(raw_prayer, dict):
+            for k, v in raw_prayer.items():
+                if k in ("enabled_prayers", "adjustments") and isinstance(v, dict):
+                    prayer_cfg[k].update(v)
+                else:
+                    prayer_cfg[k] = v
+        cfg["prayer"] = prayer_cfg
+        # Deep-merge translator settings safely
+        tr_cfg = copy.deepcopy(DEFAULT_TRANSLATOR_SETTINGS)
+        raw_tr = cfg.get("translator")
+        if isinstance(raw_tr, dict):
+            tr_cfg.update(raw_tr)
+        if not isinstance(tr_cfg.get("history"), list):
+            tr_cfg["history"] = []
+        cfg["translator"] = tr_cfg
         return cfg
 
     def save(self) -> None:

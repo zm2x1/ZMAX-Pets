@@ -47,9 +47,24 @@ from .config import (
     is_windows_autostart_enabled,
     set_windows_autostart,
 )
+from .addons_backend import get_theme_palette_by_id
+from .addons_ui import AddonsStorePage
 from .engine import ShimejiEngine
 from .i18n import Translator
-from .theme import COLORS, QSS
+from .prayer_times import format_countdown, format_prayer_time
+from .prayer_ui import (
+    PrayerNotificationBubble,
+    PrayerScheduler,
+    PrayerTimesPage,
+    play_prayer_sound,
+)
+from .theme import COLORS, QSS, build_qss
+from .translator_ui import (
+    ScreenRegionOverlay,
+    TranslationBubble,
+    TranslatorPage,
+    _OcrTranslateWorker,
+)
 
 
 class HeroBannerWidget(QFrame):
@@ -283,6 +298,32 @@ class ZMaxPetsWindow(QMainWindow):
         self._reload_characters()
         self._apply_language(initial=True)
 
+        # Active animated prayer bubble reference (prevents premature GC)
+        self._active_prayer_bubbles: list[PrayerNotificationBubble] = []
+        self._active_tr_bubbles: list[TranslationBubble] = []
+        self._capture_overlay: ScreenRegionOverlay | None = None
+        self._ocr_worker: _OcrTranslateWorker | None = None
+
+        # Apply persisted theme on startup
+        self._apply_theme(str(self.config.data.get("active_theme", "neon_blue_default")))
+
+        # Configurable keyboard shortcut for Instant Screen Translation
+        from PySide6.QtGui import QKeySequence, QShortcut
+        self._tr_shortcut = QShortcut(
+            QKeySequence(str(self.config.data.get("translator", {}).get("shortcut", "Ctrl+Shift+T"))),
+            self,
+        )
+        self._tr_shortcut.activated.connect(self._start_screen_translation)
+
+        # Background prayer times scheduler (non-blocking QTimer)
+        self.prayer_scheduler = PrayerScheduler(
+            self.config,
+            self.tr,
+            on_countdown_update=self._on_prayer_countdown,
+            on_notify=self._on_prayer_notify,
+        )
+        self.prayer_scheduler.start()
+
         # Periodic status sync timer (detects exited Java processes)
         self._status_timer = QTimer(self)
         self._status_timer.setInterval(2000)
@@ -351,8 +392,11 @@ class ZMaxPetsWindow(QMainWindow):
             ("dashboard", "🏠", 0),
             ("library", "🎭", 1),
             ("controls", "🎛", 2),
-            ("settings", "⚙", 3),
-            ("about", "ℹ", 4),
+            ("prayer", "🕌", 3),
+            ("translator", "🌐", 4),
+            ("store", "🧩", 5),
+            ("settings", "⚙", 6),
+            ("about", "ℹ", 7),
         ]
         for key, icon, idx in nav_keys:
             btn = QPushButton()
@@ -398,6 +442,27 @@ class ZMaxPetsWindow(QMainWindow):
         self.pages.addWidget(self._build_dashboard_page())
         self.pages.addWidget(self._build_library_page())
         self.pages.addWidget(self._build_controls_page())
+        self.prayer_page = PrayerTimesPage(
+            self.config,
+            self.tr,
+            on_settings_changed=self._on_prayer_settings_changed,
+            on_test_notify=self._on_prayer_notify,
+        )
+        self.pages.addWidget(self.prayer_page)
+        self.translator_page = TranslatorPage(
+            self.config,
+            self.tr,
+            on_start_capture=self._start_screen_translation,
+            on_shortcut_changed=self._update_tr_shortcut,
+        )
+        self.pages.addWidget(self.translator_page)
+        self.store_page = AddonsStorePage(
+            self.config,
+            self.tr,
+            on_theme_applied=self._apply_theme,
+            on_characters_updated=self._reload_characters,
+        )
+        self.pages.addWidget(self.store_page)
         self.pages.addWidget(self._build_settings_page())
         self.pages.addWidget(self._build_about_page())
         self.main_layout.addWidget(self.pages, 1)
@@ -521,6 +586,37 @@ class ZMaxPetsWindow(QMainWindow):
         ql.addWidget(tip_frame)
 
         layout.addWidget(quick_card)
+
+        # Compact Next Prayer card on Dashboard
+        prayer_dash = QFrame()
+        prayer_dash.setObjectName("Card")
+        pdl = QHBoxLayout(prayer_dash)
+        pdl.setContentsMargins(20, 14, 20, 14)
+        pdl.setSpacing(14)
+
+        pdi = QVBoxLayout()
+        pdi.setSpacing(2)
+        self.lbl_dash_prayer_title = QLabel()
+        self.lbl_dash_prayer_title.setObjectName("MutedLabel")
+        self.lbl_dash_prayer_val = QLabel("—")
+        self.lbl_dash_prayer_val.setStyleSheet(f"font-size: 18px; font-weight: 800; color: {COLORS['neon']};")
+        pdi.addWidget(self.lbl_dash_prayer_title)
+        pdi.addWidget(self.lbl_dash_prayer_val)
+        pdl.addLayout(pdi, 1)
+
+        self.lbl_dash_prayer_cd = QLabel("00:00:00")
+        self.lbl_dash_prayer_cd.setStyleSheet(
+            "font-size: 22px; font-weight: 800; color: #FFFFFF; font-family: Consolas, 'Segoe UI', monospace;"
+        )
+        pdl.addWidget(self.lbl_dash_prayer_cd)
+
+        self.btn_dash_prayer_open = QPushButton()
+        self.btn_dash_prayer_open.setObjectName("SecondaryBtn")
+        self.btn_dash_prayer_open.setCursor(Qt.CursorShape.PointingHandCursor)
+        self.btn_dash_prayer_open.clicked.connect(lambda: self._switch_page(3))
+        pdl.addWidget(self.btn_dash_prayer_open)
+
+        layout.addWidget(prayer_dash)
         layout.addStretch(1)
         return scroll
 
@@ -1069,6 +1165,9 @@ class ZMaxPetsWindow(QMainWindow):
             if license_path.exists()
             else "Copyright (c) 2009-2011 Yuki Yamada"
         )
+        notices_path = self.app_root / "THIRD_PARTY_NOTICES.md"
+        if notices_path.exists():
+            license_text = license_text.rstrip() + "\n\n" + ("=" * 48) + "\n\n" + notices_path.read_text(encoding="utf-8", errors="replace")
         txt_lic = QPlainTextEdit()
         txt_lic.setReadOnly(True)
         txt_lic.setMinimumHeight(230)
@@ -1126,6 +1225,8 @@ class ZMaxPetsWindow(QMainWindow):
 
     def _quit_app(self) -> None:
         self._force_quit = True
+        if hasattr(self, "prayer_scheduler"):
+            self.prayer_scheduler.stop()
         self.engine.stop_all()
         self.tray.hide()
         QApplication.quit()
@@ -1135,6 +1236,8 @@ class ZMaxPetsWindow(QMainWindow):
             event.ignore()
             self._minimize_to_tray()
             return
+        if hasattr(self, "prayer_scheduler"):
+            self.prayer_scheduler.stop()
         self.engine.stop_all()
         self.tray.hide()
         event.accept()
@@ -1191,6 +1294,16 @@ class ZMaxPetsWindow(QMainWindow):
         self.stat_widgets["cats"][1].setText(self.tr.t("stat_cats"))
         self.lbl_quick_title.setText(self.tr.t("quick_section"))
         self.lbl_quick_tip.setText(self.tr.t("quick_tip_drag"))
+        self.lbl_dash_prayer_title.setText(self.tr.t("prayer_dash_title"))
+        self.btn_dash_prayer_open.setText(self.tr.t("prayer_dash_open"))
+        if hasattr(self, "prayer_page"):
+            self.prayer_page.retranslate()
+        if hasattr(self, "translator_page"):
+            self.translator_page.retranslate()
+        if hasattr(self, "store_page"):
+            self.store_page.retranslate()
+        if hasattr(self, "prayer_scheduler"):
+            self.prayer_scheduler.recalculate(force_sync=True)
 
         # Library
         self.lbl_lib_title.setText(self.tr.t("lib_title"))
@@ -1670,6 +1783,120 @@ class ZMaxPetsWindow(QMainWindow):
         self._apply_language()
         self._apply_filters()
         QMessageBox.information(self, self.tr.t("success"), self.tr.t("set_reset_done"))
+
+    def _on_prayer_settings_changed(self) -> None:
+        if hasattr(self, "prayer_scheduler"):
+            self.prayer_scheduler.recalculate(force_sync=True)
+
+    def _on_prayer_countdown(self, nxt, today_times) -> None:
+        if hasattr(self, "prayer_page"):
+            self.prayer_page.update_times_display(nxt, today_times)
+        if nxt is not None:
+            pname = self.tr.t(f"prayer_{nxt.key}")
+            self.lbl_dash_prayer_val.setText(f"🕌 {pname} — {format_prayer_time(nxt.dt)}")
+            cd_txt = format_countdown(nxt.seconds_remaining)
+            self.lbl_dash_prayer_cd.setText(cd_txt)
+            self.tray.setToolTip(f"{__app_name__} | {pname} ({cd_txt})")
+        else:
+            self.lbl_dash_prayer_val.setText("—")
+            self.lbl_dash_prayer_cd.setText("00:00:00")
+
+    def _on_prayer_notify(self, title: str, message: str, time_text: str = "") -> None:
+        p = self.config.data.get("prayer", {})
+        if p.get("notify_sound", True):
+            play_prayer_sound()
+        if p.get("notify_bubble", True):
+            logo = str(self.assets_dir / "zmax_logo.png")
+            bubble = PrayerNotificationBubble(
+                title=title,
+                message=message,
+                time_text=time_text,
+                logo_path=logo,
+                rtl=self.tr.is_rtl,
+                duration_ms=10000,
+            )
+            self._active_prayer_bubbles.append(bubble)
+            # Clean up closed references
+            self._active_prayer_bubbles = [b for b in self._active_prayer_bubbles if b is bubble or b.isVisible()]
+            bubble.show_animated()
+        if p.get("notify_tray", True) and QSystemTrayIcon.isSystemTrayAvailable():
+            self.tray.showMessage(title, message, self.app_icon, 5000)
+
+    def _apply_theme(self, theme_id: str) -> None:
+        palette = get_theme_palette_by_id(self.app_root, theme_id)
+        QApplication.instance().setStyleSheet(build_qss(palette))
+
+    def _update_tr_shortcut(self, key_seq: str) -> None:
+        from PySide6.QtGui import QKeySequence
+        if hasattr(self, "_tr_shortcut"):
+            self._tr_shortcut.setKey(QKeySequence(key_seq))
+
+    def _start_screen_translation(self) -> None:
+        hide_win = bool(self.config.data.get("translator", {}).get("hide_window_on_capture", True))
+        if hide_win and self.isVisible():
+            self.hide()
+            QTimer.singleShot(260, self._open_capture_overlay)
+        else:
+            self._open_capture_overlay()
+
+    def _open_capture_overlay(self) -> None:
+        from PySide6.QtGui import QGuiApplication
+        screen = QGuiApplication.primaryScreen()
+        if not screen:
+            self.show()
+            return
+        shot = screen.grabWindow(0)
+        self._capture_overlay = ScreenRegionOverlay(shot, hint_text=self.tr.t("tr_select_hint"))
+        self._capture_overlay.region_selected.connect(self._on_region_captured)
+        self._capture_overlay.cancelled.connect(self._on_capture_cancelled)
+        self._capture_overlay.showFullScreen()
+
+    def _on_capture_cancelled(self) -> None:
+        if not self.isVisible():
+            self.show()
+            self.raise_()
+
+    def _on_region_captured(self, cropped: QPixmap) -> None:
+        import tempfile
+        if not self.isVisible():
+            self.show()
+            self.raise_()
+        self._switch_page(4)
+        self.translator_page.set_status(self.tr.t("tr_processing"))
+        tmp = Path(tempfile.gettempdir()) / "zmax_ocr_capture.png"
+        cropped.save(str(tmp), "PNG")
+        tcfg = self.config.data.get("translator", {})
+        self._ocr_worker = _OcrTranslateWorker(
+            tmp,
+            source_lang=str(tcfg.get("source_lang", "auto")),
+            target_lang=str(tcfg.get("target_lang", "ar")),
+            api_endpoint=str(tcfg.get("api_endpoint", "")),
+        )
+        self._ocr_worker.finished_result.connect(self._on_ocr_translate_done)
+        self._ocr_worker.start()
+
+    def _on_ocr_translate_done(self, ok: bool, original: str, translated: str, error: str) -> None:
+        if not ok:
+            if error == "EMPTY_OCR":
+                msg = self.tr.t("tr_empty_ocr")
+            else:
+                msg = self.tr.t("tr_error", error=error)
+            self.translator_page.set_status(msg)
+            return
+        self.translator_page.set_status("")
+        self.translator_page.add_history(original, translated)
+        bubble = TranslationBubble(
+            title=self.tr.t("tr_bubble_title"),
+            original=original,
+            translated=translated,
+            copy_label=self.tr.t("tr_copy_btn"),
+            copied_label=self.tr.t("tr_copied_btn"),
+            logo_path=str(self.assets_dir / "zmax_logo.png"),
+            rtl=self.tr.is_rtl,
+        )
+        self._active_tr_bubbles.append(bubble)
+        self._active_tr_bubbles = [b for b in self._active_tr_bubbles if b is bubble or b.isVisible()]
+        bubble.show_animated()
 
     def _open_dir(self, path: Path) -> None:
         if path.exists():

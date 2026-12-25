@@ -1,6 +1,7 @@
-"""Modern Black & Neon Blue QSS theme for ZMAX Pets."""
+"""Modern Black, White & Neon Blue QSS theme with safe dynamic palette support."""
+from __future__ import annotations
 
-COLORS = {
+COLORS: dict[str, str] = {
     "bg_root": "#060910",
     "bg_sidebar": "#0A0F1A",
     "bg_card": "#0E1525",
@@ -20,61 +21,72 @@ COLORS = {
     "warning": "#FFB84D",
 }
 
-QSS = f"""
+ALLOWED_PALETTE_KEYS = set(COLORS.keys())
+
+
+def build_qss(palette: dict[str, str] | None = None) -> str:
+    """Generate the ZMAX Pets stylesheet from a validated color palette."""
+    c = dict(COLORS)
+    if palette:
+        for k, v in palette.items():
+            if k in ALLOWED_PALETTE_KEYS and isinstance(v, str) and v.startswith("#"):
+                c[k] = v
+
+    return f"""
 * {{
     font-family: "Segoe UI", "Tahoma", "Arial", sans-serif;
-    color: {COLORS["text_primary"]};
+    color: {c["text_primary"]};
     outline: none;
 }}
 
 QMainWindow, QWidget#RootWidget {{
-    background-color: {COLORS["bg_root"]};
+    background-color: {c["bg_root"]};
 }}
 
 QWidget#Sidebar {{
-    background-color: {COLORS["bg_sidebar"]};
-    border-left: 1px solid {COLORS["border"]};
-    border-right: 1px solid {COLORS["border"]};
+    background-color: {c["bg_sidebar"]};
+    border-left: 1px solid {c["border"]};
+    border-right: 1px solid {c["border"]};
 }}
 
 QLabel#BrandTitle {{
     font-size: 19px;
     font-weight: 800;
-    color: {COLORS["neon"]};
+    color: {c["neon"]};
     letter-spacing: 0.5px;
 }}
 
 QLabel#BrandSub {{
     font-size: 11px;
-    color: {COLORS["text_secondary"]};
+    color: {c["text_secondary"]};
 }}
 
 QLabel#PageTitle {{
     font-size: 24px;
     font-weight: 700;
-    color: {COLORS["text_primary"]};
+    color: {c["text_primary"]};
 }}
 
 QLabel#PageSubtitle {{
     font-size: 13px;
-    color: {COLORS["text_secondary"]};
+    color: {c["text_secondary"]};
 }}
 
 QLabel#SectionTitle {{
     font-size: 15px;
     font-weight: 700;
-    color: {COLORS["text_primary"]};
+    color: {c["text_primary"]};
 }}
 
 QLabel#MutedLabel {{
     font-size: 12px;
-    color: {COLORS["text_secondary"]};
+    color: {c["text_secondary"]};
 }}
 
 QLabel#SavedBadge {{
     font-size: 12px;
     font-weight: 600;
-    color: {COLORS["success"]};
+    color: {c["success"]};
     background-color: rgba(0, 230, 160, 0.12);
     border: 1px solid rgba(0, 230, 160, 0.35);
     border-radius: 10px;
@@ -84,9 +96,9 @@ QLabel#SavedBadge {{
 QLabel#HeroBadge {{
     font-size: 11px;
     font-weight: 700;
-    color: {COLORS["neon"]};
+    color: {c["neon"]};
     background-color: rgba(0, 200, 255, 0.12);
-    border: 1px solid rgba(0, 200, 255, 0.38);
+    border: 1px solid {c["border_neon"]};
     border-radius: 10px;
     padding: 3px 10px;
 }}
@@ -105,51 +117,51 @@ QLabel#HeroSubtitle {{
 QLabel#StatValue {{
     font-size: 26px;
     font-weight: 800;
-    color: {COLORS["neon"]};
+    color: {c["neon"]};
 }}
 
 QLabel#StatLabel {{
     font-size: 12px;
-    color: {COLORS["text_secondary"]};
+    color: {c["text_secondary"]};
 }}
 
 QFrame#Card {{
-    background-color: {COLORS["bg_card"]};
-    border: 1px solid {COLORS["border"]};
+    background-color: {c["bg_card"]};
+    border: 1px solid {c["border"]};
     border-radius: 14px;
 }}
 
 QFrame#HeroCard {{
-    background-color: {COLORS["bg_card"]};
-    border: 1px solid rgba(0, 184, 255, 0.35);
+    background-color: {c["bg_card"]};
+    border: 1px solid {c["border_neon"]};
     border-radius: 16px;
 }}
 
 QFrame#StatCard {{
-    background-color: {COLORS["bg_card"]};
-    border: 1px solid {COLORS["border"]};
+    background-color: {c["bg_card"]};
+    border: 1px solid {c["border"]};
     border-radius: 12px;
 }}
 
 QFrame#StatCard:hover {{
-    border: 1px solid rgba(0, 184, 255, 0.5);
-    background-color: {COLORS["bg_card_hover"]};
+    border: 1px solid {c["border_neon"]};
+    background-color: {c["bg_card_hover"]};
 }}
 
 QFrame#CharCard {{
-    background-color: {COLORS["bg_card"]};
-    border: 1px solid {COLORS["border"]};
+    background-color: {c["bg_card"]};
+    border: 1px solid {c["border"]};
     border-radius: 12px;
 }}
 
 QFrame#CharCard:hover {{
-    border: 1px solid rgba(0, 200, 255, 0.6);
-    background-color: {COLORS["bg_card_hover"]};
+    border: 1px solid {c["neon"]};
+    background-color: {c["bg_card_hover"]};
 }}
 
 QFrame#CharCard[active="true"] {{
-    border: 1.5px solid {COLORS["neon"]};
-    background-color: #0E1C33;
+    border: 1.5px solid {c["neon"]};
+    background-color: {c["bg_card_hover"]};
 }}
 
 QPushButton#NavBtn {{
@@ -160,24 +172,24 @@ QPushButton#NavBtn {{
     text-align: left;
     font-size: 13px;
     font-weight: 600;
-    color: {COLORS["text_secondary"]};
+    color: {c["text_secondary"]};
 }}
 
 QPushButton#NavBtn:hover {{
-    background-color: #101A2E;
-    color: {COLORS["text_primary"]};
+    background-color: {c["bg_card_hover"]};
+    color: {c["text_primary"]};
 }}
 
 QPushButton#NavBtn:checked {{
     background-color: rgba(0, 200, 255, 0.14);
-    border: 1px solid rgba(0, 200, 255, 0.45);
-    color: {COLORS["neon"]};
+    border: 1px solid {c["border_neon"]};
+    color: {c["neon"]};
 }}
 
 QPushButton#PrimaryBtn {{
-    background-color: #00C8FF;
+    background-color: {c["neon"]};
     color: #03101C;
-    border: 1px solid #00C8FF;
+    border: 1px solid {c["neon"]};
     border-radius: 10px;
     padding: 8px 18px;
     font-size: 13px;
@@ -185,25 +197,25 @@ QPushButton#PrimaryBtn {{
 }}
 
 QPushButton#PrimaryBtn:hover {{
-    background-color: {COLORS["neon_hover"]};
-    border: 1px solid {COLORS["neon_hover"]};
+    background-color: {c["neon_hover"]};
+    border: 1px solid {c["neon_hover"]};
 }}
 
 QPushButton#PrimaryBtn:pressed {{
-    background-color: {COLORS["neon_dim"]};
-    border: 1px solid {COLORS["neon_dim"]};
+    background-color: {c["neon_dim"]};
+    border: 1px solid {c["neon_dim"]};
 }}
 
 QPushButton#PrimaryBtn:disabled {{
     background-color: #1A2B45;
     border: 1px solid #243958;
-    color: {COLORS["text_muted"]};
+    color: {c["text_muted"]};
 }}
 
 QPushButton#SecondaryBtn {{
-    background-color: #111B2E;
-    color: {COLORS["text_primary"]};
-    border: 1px solid {COLORS["border"]};
+    background-color: {c["bg_card_hover"]};
+    color: {c["text_primary"]};
+    border: 1px solid {c["border"]};
     border-radius: 10px;
     padding: 8px 15px;
     font-size: 13px;
@@ -211,14 +223,14 @@ QPushButton#SecondaryBtn {{
 }}
 
 QPushButton#SecondaryBtn:hover {{
-    border: 1px solid {COLORS["neon"]};
-    background-color: #15223B;
+    border: 1px solid {c["neon"]};
+    background-color: {c["bg_card_hover"]};
 }}
 
 QPushButton#DangerBtn {{
-    background-color: {COLORS["danger_bg"]};
-    color: {COLORS["danger"]};
-    border: 1px solid rgba(255, 77, 109, 0.45);
+    background-color: {c["danger_bg"]};
+    color: {c["danger"]};
+    border: 1px solid {c["danger"]};
     border-radius: 10px;
     padding: 8px 15px;
     font-size: 13px;
@@ -227,13 +239,13 @@ QPushButton#DangerBtn {{
 
 QPushButton#DangerBtn:hover {{
     background-color: #3D1422;
-    border: 1px solid {COLORS["danger"]};
+    border: 1px solid {c["danger"]};
 }}
 
 QPushButton#FilterBtn {{
-    background-color: #0E1525;
-    color: {COLORS["text_secondary"]};
-    border: 1px solid {COLORS["border"]};
+    background-color: {c["bg_card"]};
+    color: {c["text_secondary"]};
+    border: 1px solid {c["border"]};
     border-radius: 16px;
     padding: 6px 14px;
     font-size: 12px;
@@ -241,20 +253,20 @@ QPushButton#FilterBtn {{
 }}
 
 QPushButton#FilterBtn:hover {{
-    color: {COLORS["text_primary"]};
-    border: 1px solid rgba(0, 200, 255, 0.5);
+    color: {c["text_primary"]};
+    border: 1px solid {c["border_neon"]};
 }}
 
 QPushButton#FilterBtn:checked {{
     background-color: rgba(0, 200, 255, 0.16);
-    color: {COLORS["neon"]};
-    border: 1px solid {COLORS["neon"]};
+    color: {c["neon"]};
+    border: 1px solid {c["neon"]};
 }}
 
 QPushButton#LangBtn {{
-    background-color: #0F1A2E;
-    color: {COLORS["neon"]};
-    border: 1px solid rgba(0, 200, 255, 0.45);
+    background-color: {c["bg_card"]};
+    color: {c["neon"]};
+    border: 1px solid {c["border_neon"]};
     border-radius: 8px;
     padding: 6px 12px;
     font-size: 12px;
@@ -266,9 +278,9 @@ QPushButton#LangBtn:hover {{
 }}
 
 QPushButton#CardToggleBtn {{
-    background-color: #132038;
-    color: {COLORS["text_primary"]};
-    border: 1px solid {COLORS["border"]};
+    background-color: {c["bg_card_hover"]};
+    color: {c["text_primary"]};
+    border: 1px solid {c["border"]};
     border-radius: 8px;
     padding: 5px 10px;
     font-size: 12px;
@@ -276,27 +288,27 @@ QPushButton#CardToggleBtn {{
 }}
 
 QPushButton#CardToggleBtn:hover {{
-    border: 1px solid {COLORS["neon"]};
+    border: 1px solid {c["neon"]};
 }}
 
 QPushButton#CardToggleBtn[active="true"] {{
     background-color: rgba(0, 200, 255, 0.18);
-    color: {COLORS["neon"]};
-    border: 1px solid {COLORS["neon"]};
+    color: {c["neon"]};
+    border: 1px solid {c["neon"]};
 }}
 
-QLineEdit, QTextEdit, QPlainTextEdit, QComboBox {{
-    background-color: {COLORS["bg_input"]};
-    border: 1px solid {COLORS["border"]};
+QLineEdit, QTextEdit, QPlainTextEdit, QComboBox, QKeySequenceEdit, QSpinBox, QDoubleSpinBox {{
+    background-color: {c["bg_input"]};
+    border: 1px solid {c["border"]};
     border-radius: 9px;
     padding: 7px 10px;
     font-size: 13px;
-    color: {COLORS["text_primary"]};
-    selection-background-color: {COLORS["neon_dim"]};
+    color: {c["text_primary"]};
+    selection-background-color: {c["neon_dim"]};
 }}
 
-QLineEdit:focus, QTextEdit:focus, QPlainTextEdit:focus, QComboBox:focus {{
-    border: 1px solid {COLORS["neon"]};
+QLineEdit:focus, QTextEdit:focus, QPlainTextEdit:focus, QComboBox:focus, QKeySequenceEdit:focus, QSpinBox:focus, QDoubleSpinBox:focus {{
+    border: 1px solid {c["neon"]};
 }}
 
 QComboBox::drop-down {{
@@ -305,27 +317,27 @@ QComboBox::drop-down {{
 }}
 
 QComboBox QAbstractItemView {{
-    background-color: {COLORS["bg_card"]};
-    border: 1px solid {COLORS["border"]};
+    background-color: {c["bg_card"]};
+    border: 1px solid {c["border"]};
     selection-background-color: rgba(0, 200, 255, 0.25);
-    color: {COLORS["text_primary"]};
+    color: {c["text_primary"]};
 }}
 
 QSlider::groove:horizontal {{
     border: none;
     height: 6px;
-    background: #17233B;
+    background: {c["border"]};
     border-radius: 3px;
 }}
 
 QSlider::sub-page:horizontal {{
-    background: {COLORS["neon"]};
+    background: {c["neon"]};
     border-radius: 3px;
 }}
 
 QSlider::handle:horizontal {{
     background: #FFFFFF;
-    border: 2px solid {COLORS["neon"]};
+    border: 2px solid {c["neon"]};
     width: 16px;
     height: 16px;
     margin: -6px 0;
@@ -333,7 +345,7 @@ QSlider::handle:horizontal {{
 }}
 
 QSlider::handle:horizontal:hover {{
-    background: {COLORS["neon_hover"]};
+    background: {c["neon_hover"]};
 }}
 
 QCheckBox {{
@@ -345,13 +357,13 @@ QCheckBox::indicator {{
     width: 18px;
     height: 18px;
     border-radius: 5px;
-    border: 1px solid {COLORS["border"]};
-    background-color: {COLORS["bg_input"]};
+    border: 1px solid {c["border"]};
+    background-color: {c["bg_input"]};
 }}
 
 QCheckBox::indicator:checked {{
-    background-color: {COLORS["neon"]};
-    border: 1px solid {COLORS["neon"]};
+    background-color: {c["neon"]};
+    border: 1px solid {c["neon"]};
 }}
 
 QScrollArea {{
@@ -372,7 +384,7 @@ QScrollBar::handle:vertical {{
 }}
 
 QScrollBar::handle:vertical:hover {{
-    background: {COLORS["neon_dim"]};
+    background: {c["neon_dim"]};
 }}
 
 QScrollBar::add-line:vertical, QScrollBar::sub-line:vertical {{
@@ -390,14 +402,17 @@ QScrollBar::handle:horizontal {{
 }}
 
 QToolTip {{
-    background-color: #0E1729;
-    color: {COLORS["text_primary"]};
-    border: 1px solid {COLORS["neon"]};
+    background-color: {c["bg_card"]};
+    color: {c["text_primary"]};
+    border: 1px solid {c["neon"]};
     padding: 5px 8px;
     border-radius: 6px;
 }}
 
 QMessageBox {{
-    background-color: {COLORS["bg_card"]};
+    background-color: {c["bg_card"]};
 }}
 """
+
+
+QSS = build_qss(COLORS)
