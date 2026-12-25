@@ -1,4 +1,3 @@
-
 <div align="center">
 
 <img src="assets/zmax_logo.png" alt="ZMAX Pets logo" width="180">
@@ -43,6 +42,9 @@ Modern black & neon-blue desktop mascot manager with full Arabic (RTL) and Engli
 - **Engine Controls** — Adjust instance count, size (scale), speed, self-cloning, window offsets (`window.conf`), target windows (`titles.conf`), and reminders/dialogues (`reminders.properties`, `dialogues.conf`).
 - **Auto-Save & System Tray** — Automatic settings persistence, optional auto-start on login (Windows Registry & Linux XDG `.desktop`), minimize to system tray, and one-click reset to defaults.
 - **Dual-Backend Engine (`ZMAX.jar`)** — Includes both the native Windows backend and the improved translucent Linux/Generic backend.
+- **🕌 Prayer Times & Reminders (AdhanPy)** — Offline calculation for Fajr, Sunrise, Dhuhr, Asr, Maghrib, and Isha with full timezone & DST support, country/city catalog, optional IP auto-detection (with permission), manual coordinates & minute adjustments, 11 calculation methods, live next-prayer countdown, optional sound & advance reminders, sleep/resume & duplicate prevention, and animated notification bubbles.
+- **🌐 Instant Screen Translation (OCR)** — Drag-to-select screen region with configurable shortcut (`Ctrl+Shift+T`), **Esc** / right-click cancel, automatic window hiding during capture, native **Windows 10/11 WinRT OCR** (plus **Tesseract** fallback on Linux), Arabic/English & multi-language translation (MyMemory or custom LibreTranslate endpoint), floating bubble with copy button, and saved translation history.
+- **🧩 ZMAX Add-ons Store** — Dedicated store page for themes and validated local ZIP character/theme packages, built-in themes (**Neon Blue**, **Arctic Ice**, **Midnight Sapphire**, **Emerald Cyber**), live dynamic theme switching, configurable catalog (`addons_catalog.json` or custom JSON URL), and strict security validation blocking path traversal and executable/script files.
 
 ---
 
@@ -54,7 +56,7 @@ Modern black & neon-blue desktop mascot manager with full Arabic (RTL) and Engli
 ### Requirements
 - **Windows 10/11**
 - **Java 8 or newer** (JRE/JDK)
-- **Python 3.10+** with `PySide6` and `Pillow` *(only if running from source)*
+- **Python 3.10+** with `PySide6`, `Pillow`, `adhanpy`, and `tzdata` *(only if running from source — see `requirements.txt`)*
 
 ### Launch
 ```powershell
@@ -62,6 +64,7 @@ Modern black & neon-blue desktop mascot manager with full Arabic (RTL) and Engli
 .\ZMAX_Pets.exe
 
 # Or from source
+pip install -r requirements.txt
 python zmax_pets_app.py
 ```
 
@@ -86,7 +89,8 @@ powershell -ExecutionPolicy Bypass -File installer\build_installer.ps1
 ### Requirements
 - **Kali Linux / Debian / Ubuntu** (or any modern Linux distro with X11/XWayland)
 - **Java 8 or newer** (`default-jre`)
-- **Python 3** with `PySide6` and `Pillow`
+- **Python 3** with `PySide6`, `Pillow`, `adhanpy`, and `tzdata`
+- **Optional (for OCR translation on Linux):** `tesseract-ocr` and `tesseract-ocr-ara`
 
 ### Quick Setup & Launch | التثبيت والتشغيل السريع
 ```bash
@@ -126,5 +130,6 @@ The standalone Windows executable (`ZMAX_Pets.exe`) and setup package (`ZMAX_Pet
 - **Developed by Eyad Alaa**
 - **Built on [Shimeji](LICENSE)** — Original copyright notice:  
   `Copyright (c) 2009-2011 Yuki Yamada`
+- **Prayer Times powered by [AdhanPy](THIRD_PARTY_NOTICES.md)** — MIT License (`Copyright (c) 2022 alphahm`).
 
-The original `LICENSE` file and copyright notices are preserved in full in this repository.
+The original `LICENSE` file, third-party notices (`THIRD_PARTY_NOTICES.md`), and copyright notices are preserved in full in this repository.
